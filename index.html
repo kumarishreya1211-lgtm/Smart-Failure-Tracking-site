@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Failure Tracking System</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#eef4ff;
+}
+
+.sidebar{
+position:fixed;
+left:0;
+top:0;
+width:220px;
+height:100%;
+background:#1d3557;
+padding-top:30px;
+}
+
+.sidebar h2{
+color:white;
+text-align:center;
+}
+
+.sidebar button{
+display:block;
+width:85%;
+margin:15px auto;
+padding:12px;
+background:#457b9d;
+border:none;
+color:white;
+border-radius:10px;
+cursor:pointer;
+}
+
+.main{
+margin-left:240px;
+padding:25px;
+}
+
+.section{
+display:none;
+}
+
+.active{
+display:block;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 10px rgba(0,0,0,.1);
+margin-bottom:20px;
+}
+
+.stats{
+display:flex;
+flex-wrap:wrap;
+gap:15px;
+}
+
+.statBox{
+flex:1;
+min-width:180px;
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 10px rgba(0,0,0,.1);
+}
+
+input,select{
+width:80%;
+padding:10px;
+margin:8px;
+border:1px solid #ccc;
+border-radius:8px;
+}
+
+button.action{
+background:#0077b6;
+color:white;
+border:none;
+padding:10px 18px;
+border-radius:8px;
+cursor:pointer;
+}
+
+.record{
+background:#f8fbff;
+padding:15px;
+margin:15px 0;
+border-radius:12px;
+border:1px solid #ddd;
+}
+
+.badge{
+padding:5px 10px;
+border-radius:20px;
+font-size:12px;
+}
+
+.high{background:#ffd6d6;}
+.medium{background:#fff0c7;}
+.low{background:#d9ffe0;}
+
+canvas{
+background:white;
+border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+
+<div class="sidebar">
+
+<h2>Smart Failure Tracker</h2>
+
+<button onclick="showSection('dashboard')">
+Dashboard
+</button>
+
+<button onclick="showSection('report')">
+Report Failure
+</button>
+
+<button onclick="showSection('records')">
+Records
+</button>
+
+<button onclick="showSection('analytics')">
+Analytics
+</button>
+
+</div>
+
+
+
+
+<div class="main">
+
+
+<div id="dashboard"
+class="section active">
+
+<h1>Failure Dashboard</h1>
+
+<div class="stats">
+
+<div class="statBox">
+<h3 id="totalFailures">0</h3>
+<p>Total Failures</p>
+</div>
+
+<div class="statBox">
+<h3 id="repeatIssues">0</h3>
+<p>Recurring Issues</p>
+</div>
+
+<div class="statBox">
+<h3 id="highPriority">0</h3>
+<p>High Priority</p>
+</div>
+
+<div class="statBox">
+<h3 id="networkCount">0</h3>
+<p>Network Issues</p>
+</div>
+
+<div class="statBox">
+<h3 id="securityCount">0</h3>
+<p>Security Incidents</p>
+</div>
+
+</div>
+
+</div>
+
+
+
+
+<div id="report"
+class="section">
+
+<div class="card">
+
+<h2>Report New Failure</h2>
+
+<input id="systemName"
+placeholder="System/Department"><br>
+
+<input id="issue"
+placeholder="Failure Issue"><br>
+
+<select id="category">
+<option>System Failure</option>
+<option>Network Issue</option>
+<option>Hardware Failure</option>
+<option>Security Incident</option>
+<option>Human Error</option>
+<option>Software Bug</option>
+</select><br>
+
+<input id="cause"
+placeholder="Root Cause"><br>
+
+<input id="solution"
+placeholder="Solution"><br>
+
+<select id="priority">
+<option>High</option>
+<option>Medium</option>
+<option>Low</option>
+</select><br>
+
+<select id="impact">
+<option>Critical</option>
+<option>Major</option>
+<option>Minor</option>
+</select><br>
+
+<select id="status">
+<option>Open</option>
+<option>Assigned</option>
+<option>In Progress</option>
+<option>Resolved</option>
+<option>Closed</option>
+</select><br>
+
+<button class="action"
+onclick="saveFailure()">
+Save Failure
+</button>
+
+</div>
+
+</div>
+
+
+
+
+<div id="records"
+class="section">
+
+<div class="card">
+
+<h2>Search Failures</h2>
+
+<input id="searchBox"
+placeholder="Search issue or cause">
+
+<button class="action"
+onclick="searchFailures()">
+Search
+</button>
+
+<button class="action"
+onclick="loadData()">
+Show All
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>Failure Records</h2>
+
+<div id="recordList"></div>
+
+</div>
+
+</div>
+
+
+
+
+<div id="analytics"
+class="section">
+
+<div class="card">
+<h2>Priority Trend</h2>
+
+<canvas id="chart"
+width="700"
+height="300"></canvas>
+
+</div>
+
+</div>
+
+
+</div>
+
+
+
+
+<script>
+
+
+let failures=
+JSON.parse(
+localStorage.getItem(
+"failures"
+)
+);
+
+if(!failures){
+
+failures=[
+
+{
+system:"Authentication",
+issue:"Login Failure",
+category:"System Failure",
+cause:"Code Bug",
+solution:"Updated Script",
+priority:"High",
+impact:"Critical",
+status:"Resolved",
+date:"04/20/2026"
+},
+
+{
+system:"Network Router",
+issue:"Packet Loss",
+category:"Network Issue",
+cause:"Bandwidth Congestion",
+solution:"Router Reset",
+priority:"Medium",
+impact:"Major",
+status:"In Progress",
+date:"04/21/2026"
+},
+
+{
+system:"Firewall",
+issue:"Unauthorized Access",
+category:"Security Incident",
+cause:"Weak Rule Set",
+solution:"Policy Update",
+priority:"High",
+impact:"Critical",
+status:"Open",
+date:"04/22/2026"
+}
+
+];
+
+localStorage.setItem(
+"failures",
+JSON.stringify(failures)
+);
+
+}
+
+
+
+function showSection(id){
+
+document
+.querySelectorAll(".section")
+.forEach(
+s=>s.classList.remove("active")
+);
+
+document
+.getElementById(id)
+.classList.add("active");
+
+if(id=="analytics"){
+drawChart();
+}
+
+}
+
+
+
+
+function saveFailure(){
+
+let obj={
+
+system:
+document.getElementById(
+"systemName").value,
+
+issue:
+document.getElementById(
+"issue").value,
+
+category:
+document.getElementById(
+"category").value,
+
+cause:
+document.getElementById(
+"cause").value,
+
+solution:
+document.getElementById(
+"solution").value,
+
+priority:
+document.getElementById(
+"priority").value,
+
+impact:
+document.getElementById(
+"impact").value,
+
+status:
+document.getElementById(
+"status").value,
+
+date:
+new Date()
+.toLocaleDateString()
+
+};
+
+
+for(let f of failures){
+
+if(
+f.issue==
+obj.issue
+){
+
+alert(
+"Smart Warning: This issue happened before. Previous fix: "
++ f.solution
+);
+
+}
+
+}
+
+
+failures.push(obj);
+
+localStorage.setItem(
+"failures",
+JSON.stringify(failures)
+);
+
+loadData();
+
+alert(
+"Failure Saved"
+);
+
+}
+
+
+
+
+function loadData(){
+
+let html="";
+
+let high=0;
+let repeats=0;
+let network=0;
+let security=0;
+
+let issueMap={};
+
+for(let i=0;i<failures.length;i++){
+
+if(
+failures[i].priority=="High"
+){
+high++;
+}
+
+if(
+failures[i].category
+=="Network Issue"
+){
+network++;
+}
+
+if(
+failures[i].category
+=="Security Incident"
+){
+security++;
+}
+
+issueMap[
+failures[i].issue
+]=
+(issueMap[
+failures[i].issue
+]||0)+1;
+
+if(
+issueMap[
+failures[i].issue
+]>1
+){
+repeats++;
+}
+
+
+let score=3;
+
+if(
+failures[i].impact
+=="Critical"
+){
+score=10;
+}
+
+if(
+failures[i].impact
+=="Major"
+){
+score=6;
+}
+
+
+let badgeClass=
+failures[i].priority
+.toLowerCase();
+
+
+html+=
+`<div class='record'>
+
+<h3>${failures[i].issue}</h3>
+
+<p>System:
+${failures[i].system}</p>
+
+<p>Category:
+${failures[i].category}</p>
+
+<p>Cause:
+${failures[i].cause}</p>
+
+<p>Solution:
+${failures[i].solution}</p>
+
+<p>Impact:
+${failures[i].impact}</p>
+
+<p>Status:
+${failures[i].status}</p>
+
+<p>Severity Score:
+${score}</p>
+
+<p>Date:
+${failures[i].date}</p>
+
+<span class='badge ${badgeClass}'>
+${failures[i].priority}
+</span>
+
+<br><br>
+
+<button class='action'
+onclick='removeFailure(${i})'>
+Delete
+</button>
+
+</div>`;
+
+}
+
+
+document
+.getElementById(
+"recordList"
+).innerHTML=html;
+
+document
+.getElementById(
+"totalFailures"
+).innerText=
+failures.length;
+
+document
+.getElementById(
+"repeatIssues"
+).innerText=
+repeats;
+
+document
+.getElementById(
+"highPriority"
+).innerText=
+high;
+
+document
+.getElementById(
+"networkCount"
+).innerText=
+network;
+
+document
+.getElementById(
+"securityCount"
+).innerText=
+security;
+
+}
+
+
+
+
+function removeFailure(i){
+
+failures.splice(i,1);
+
+localStorage.setItem(
+"failures",
+JSON.stringify(failures)
+);
+
+loadData();
+
+}
+
+
+
+
+function searchFailures(){
+
+let k=
+document
+.getElementById(
+"searchBox"
+).value
+.toLowerCase();
+
+let html="";
+
+for(let f of failures){
+
+if(
+f.issue
+.toLowerCase()
+.includes(k)
+
+||
+
+f.cause
+.toLowerCase()
+.includes(k)
+){
+
+html+=
+`<div class='record'>
+<h3>${f.issue}</h3>
+<p>${f.cause}</p>
+<p>${f.solution}</p>
+</div>`;
+
+}
+
+}
+
+document
+.getElementById(
+"recordList"
+).innerHTML=html;
+
+}
+
+
+
+
+function drawChart(){
+
+let c=
+document.getElementById(
+"chart"
+);
+
+let ctx=
+c.getContext("2d");
+
+ctx.clearRect(
+0,0,700,300
+);
+
+let high=0;
+let medium=0;
+let low=0;
+
+for(let f of failures){
+
+if(
+f.priority=="High"
+) high++;
+
+if(
+f.priority=="Medium"
+) medium++;
+
+if(
+f.priority=="Low"
+) low++;
+
+}
+
+let v=[
+high,
+medium,
+low
+];
+
+for(let i=0;i<3;i++){
+
+ctx.fillRect(
+100+(i*180),
+250-v[i]*30,
+60,
+v[i]*30
+);
+
+ctx.fillText(
+v[i],
+120+(i*180),
+235-v[i]*30
+);
+
+}
+
+ctx.fillText(
+"High",110,270
+);
+
+ctx.fillText(
+"Medium",280,270
+);
+
+ctx.fillText(
+"Low",490,270
+);
+
+}
+
+
+
+loadData();
+
+</script>
+
+</body>
+</html>
